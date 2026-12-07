@@ -1,0 +1,31 @@
+name: Extract site files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract dist.zip
+        run: |
+          test -f dist.zip
+          unzip -o dist.zip
+          rm dist.zip
+          if [ ! -f index.html ]; then
+            sub=$(find . -maxdepth 1 -type d ! -name '.' ! -name '.git' | head -n 1)
+            if [ -n "$sub" ] && [ -f "$sub/index.html" ]; then mv "$sub"/* . ; rmdir "$sub"; fi
+
+          fi
+          ls -la
+          echo "HTML files:"; ls *.html | wc -l
+          echo "Total files:"; find . -path ./.git -prune -o -type f -print | wc -l
+      - name: Commit extracted files
+        run: |
+          git config user.name "custommakory"
+          git config user.email "custommakory@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --quiet || git commit -m "Extract site files from dist.zip"
+          git push
